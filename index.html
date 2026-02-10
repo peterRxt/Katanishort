@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel VLOOKUP Processor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .file-drop-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .file-drop-area:hover {
+            background: rgba(102, 126, 234, 0.1);
+            border-color: #764ba2;
+        }
+
+        .file-drop-area.drag-over {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #4CAF50;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .file-info {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .controls {
+            display: grid;
+            gap: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .control-group select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .control-group select:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .actions {
+                flex-direction: column;
+            }
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #43a047;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .preview-section {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .section-header {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stats span {
+            background: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background: #667eea;
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-right: 1px solid rgba(255,255,255,0.1);
+            min-width: 120px;
+        }
+
+        @media (max-width: 768px) {
+            th, td {
+                padding: 8px 10px;
+                font-size: 14px;
+            }
+        }
+
+        th:last-child {
+            border-right: none;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        .matched {
+            background: #e8f5e9 !important;
+            font-weight: 600;
+            color: #2e7d32;
+        }
+
+        .unmatched {
+            background: #ffebee !important;
+            color: #c62828;
+        }
+
+        .instructions {
+            background: #f1f3ff;
+            padding: 25px 30px;
+            border-top: 3px solid #667eea;
+            margin-top: 20px;
+        }
+
+        .instructions h4 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>📊 Excel VLOOKUP Processor</h1>
+            <p>Import Excel file to match DESCRIPTION with CODE from columns E-L</p>
+        </header>
+
+        <div class="main-content">
+            <div class="upload-section">
+                <div class="file-drop-area" id="dropArea">
+                    <div class="upload-icon">📁</div>
+                    <h3>Drop Excel File Here</h3>
+                    <p>or click to browse</p>
+                    <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" hidden>
+                    <button id="browseBtn" class="btn">Browse Files</button>
+                    <p class="file-info">Supports .xlsx, .xls, .csv formats</p>
+                </div>
+
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="lookupColumn">Lookup Column (Description):</label>
+                        <select id="lookupColumn">
+                            <option value="A">Column A (DESCRIPTION)</option>
+                            <option value="0">Column 1</option>
+                            <option value="1">Column 2</option>
+                            <option value="2">Column 3</option>
+                            <option value="3">Column 4</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="matchColumn">Match Column (DESCRIPTION 2):</label>
+                        <select id="matchColumn">
+                            <option value="F">Column F (DESCRIPTION 2)</option>
+                            <option value="5">Column 6</option>
+                            <option value="6">Column 7</option>
+                            <option value="7">Column 8</option>
+                            <option value="8">Column 9</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="codeColumn">Code Column:</label>
+                        <select id="codeColumn">
+                            <option value="E">Column E (CODE)</option>
+                            <option value="4">Column 5</option>
+                            <option value="5">Column 6</option>
+                            <option value="6">Column 7</option>
+                            <option value="7">Column 8</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="resultColumn">Fill Results In:</label>
+                        <select id="resultColumn">
+                            <option value="D">Column D (VLOOKUP)</option>
+                            <option value="3">Column 4</option>
+                            <option value="4">Column 5</option>
+                            <option value="5">Column 6</option>
+                            <option value="6">Column 7</option>
+                        </select>
+                    </div>
+
+                    <div class="actions">
+                        <button id="processBtn" class="btn btn-primary" disabled>Process VLOOKUP</button>
+                        <button id="downloadBtn" class="btn btn-success" disabled>Download Results</button>
+                        <button id="resetBtn" class="btn btn-secondary">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-section">
+                <div class="section-header">
+                    <h3>Data Preview</h3>
+                    <div class="stats">
+                        <span id="rowCount">0 rows</span>
+                        <span id="matchCount">0 matches</span>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table id="dataTable">
+                        <thead id="tableHeader">
+                            <!-- Headers will be populated by JavaScript -->
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Data will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h4>How to use:</h4>
+            <ol>
+                <li>Upload an Excel file with the specified columns</li>
+                <li>Column A (DESCRIPTION) will be matched against Column F (DESCRIPTION 2)</li>
+                <li>Matching CODE values from Column E will be filled in Column D (VLOOKUP)</li>
+                <li>Download the processed file with results</li>
+                <li>Note: Column indices can be adjusted if your file has different column order</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        class ExcelVLOOKUPProcessor {
+            constructor() {
+                this.workbook = null;
+                this.worksheet = null;
+                this.data = [];
+                this.headers = [];
+                this.columnMap = {};
+                this.matches = 0;
+                this.totalRows = 0;
+                
+                this.initializeElements();
+                this.bindEvents();
+            }
+            
+            initializeElements() {
+                this.fileInput = document.getElementById('excelFile');
+                this.dropArea = document.getElementById('dropArea');
+                this.browseBtn = document.getElementById('browseBtn');
+                this.processBtn = document.getElementById('processBtn');
+                this.downloadBtn = document.getElementById('downloadBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.dataTable = document.getElementById('dataTable');
+                this.tableHeader = document.getElementById('tableHeader');
+                this.tableBody = document.getElementById('tableBody');
+                this.rowCount = document.getElementById('rowCount');
+                this.matchCount = document.getElementById('matchCount');
+                this.loading = document.getElementById('loading');
+            }
+            
+            bindEvents() {
+                this.browseBtn.addEventListener('click', () => this.fileInput.click());
+                this.fileInput.addEventListener('change', (e) => this.handleFileSelect(e));
+                
+                this.dropArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    this.dropArea.classList.add('drag-over');
+                });
+                
+                this.dropArea.addEventListener('dragleave', () => {
+                    this.dropArea.classList.remove('drag-over');
+                });
+                
+                this.dropArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    this.dropArea.classList.remove('drag-over');
+                    const files = e.dataTransfer.files;
+                    if (files.length) {
+                        this.fileInput.files = files;
+                        this.handleFileSelect({ target: this.fileInput });
+                    }
+                });
+                
+                this.processBtn.addEventListener('click', () => this.performVLOOKUP());
+                this.downloadBtn.addEventListener('click', () => this.downloadResults());
+                this.resetBtn.addEventListener('click', () => this.resetApp());
+            }
+            
+            handleFileSelect(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                this.showLoading(true);
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.processExcelFile(e.target.result);
+                    this.showLoading(false);
+                };
+                
+                reader.onerror = () => {
+                    this.showLoading(false);
+                    alert('Error reading file. Please try again.');
+                };
+                
+                reader.readAsArrayBuffer(file);
+                
+                this.dropArea.innerHTML = `
+                    <div class="upload-icon">✅</div>
+                    <h3>${file.name}</h3>
+                    <p>${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                `;
+            }
+            
+            processExcelFile(data) {
+                try {
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    this.workbook = workbook;
+                    this.worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    
+                    const jsonData = XLSX.utils.sheet_to_json(this.worksheet, { header: 1 });
+                    this.extractHeadersAndData(jsonData);
+                    this.renderTable();
+                    this.processBtn.disabled = false;
+                    
+                    // Auto-populate dropdowns based on detected headers
+                    this.populateColumnDropdowns();
+                } catch (error) {
+                    alert('Error reading file: ' + error.message);
+                    this.showLoading(false);
+                }
+            }
+            
+            extractHeadersAndData(jsonData) {
+                if (jsonData.length === 0) return;
+                
+                this.headers = jsonData[0].map((header, index) => 
+                    header || `Column ${this.indexToColumnLetter(index)}`
+                );
+                
+                this.data = jsonData.slice(1).filter(row => row.some(cell => cell !== undefined));
+                
+                this.createColumnMap();
+                this.totalRows = this.data.length;
+                this.rowCount.textContent = `${this.totalRows} rows`;
+            }
+            
+            createColumnMap() {
+                this.columnMap = {};
+                this.headers.forEach((header, index) => {
+                    const columnLetter = this.indexToColumnLetter(index);
+                    this.columnMap[columnLetter] = index;
+                    this.columnMap[header] = index;
+                    this.columnMap[index] = index; // Also map by index
+                });
+            }
+            
+            populateColumnDropdowns() {
+                const dropdowns = ['lookupColumn', 'matchColumn', 'codeColumn', 'resultColumn'];
+                
+                dropdowns.forEach(dropdownId => {
+                    const dropdown = document.getElementById(dropdownId);
+                    const currentValue = dropdown.value;
+                    
+                    // Clear existing options except first
+                    while (dropdown.options.length > 1) {
+                        dropdown.remove(1);
+                    }
+                    
+                    // Add options based on headers
+                    this.headers.forEach((header, index) => {
+                        const option = document.createElement('option');
+                        option.value = index;
+                        const columnLetter = this.indexToColumnLetter(index);
+                        option.textContent = `${columnLetter}: ${header}`;
+                        dropdown.appendChild(option);
+                    });
+                    
+                    // Try to restore previous selection or use default
+                    if (this.columnMap[currentValue] !== undefined) {
+                        dropdown.value = this.columnMap[currentValue];
+                    }
+                });
+                
+                // Set default selections based on original specification
+                this.setDefaultSelections();
+            }
+            
+            setDefaultSelections() {
+                // Try to find columns by name first
+                const findColumnIndex = (searchTerm) => {
+                    for (let i = 0; i < this.headers.length; i++) {
+                        if (this.headers[i].toUpperCase().includes(searchTerm)) {
+                            return i;
+                        }
+                    }
+                    return null;
+                };
+                
+                const descIndex = findColumnIndex('DESCRIPTION') || 0;
+                const desc2Index = findColumnIndex('DESCRIPTION 2') || 5;
+                const codeIndex = findColumnIndex('CODE') || 4;
+                const vlookupIndex = findColumnIndex('VLOOKUP') || 3;
+                
+                document.getElementById('lookupColumn').value = descIndex;
+                document.getElementById('matchColumn').value = desc2Index;
+                document.getElementById('codeColumn').value = codeIndex;
+                document.getElementById('resultColumn').value = vlookupIndex;
+            }
+            
+            indexToColumnLetter(index) {
+                let letter = '';
+                while (index >= 0) {
+                    letter = String.fromCharCode(index % 26 + 65) + letter;
+                    index = Math.floor(index / 26) - 1;
+                }
+                return letter;
+            }
+            
+            columnLetterToIndex(letter) {
+                let index = 0;
+                for (let i = 0; i < letter.length; i++) {
+                    index = index * 26 + (letter.charCodeAt(i) - 65 + 1);
+                }
+                return index - 1;
+            }
+            
+            renderTable() {
+                this.tableHeader.innerHTML = '';
+                this.tableBody.innerHTML = '';
+                
+                const headerRow = document.createElement('tr');
+                this.headers.forEach(header => {
+                    const th = document.createElement('th');
+                    th.textContent = header;
+                    headerRow.appendChild(th);
+                });
+                this.tableHeader.appendChild(headerRow);
+                
+                this.data.forEach((row, rowIndex) => {
+                    const tr = document.createElement('tr');
+                    this.headers.forEach((_, colIndex) => {
+                        const td = document.createElement('td');
+                        const cellValue = row[colIndex];
+                        td.textContent = cellValue !== undefined ? cellValue : '';
+                        
+                        // Check if this is a result column with data
+                        const resultCol = parseInt(document.getElementById('resultColumn').value);
+                        if (colIndex === resultCol && cellValue) {
+                            td.classList.add('matched');
+                        }
+                        
+                        tr.appendChild(td);
+                    });
+                    this.tableBody.appendChild(tr);
+                });
+            }
+            
+            performVLOOKUP() {
+                if (!this.data.length) return;
+                
+                this.showLoading(true);
+                
+                setTimeout(() => {
+                    try {
+                        const lookupCol = document.getElementById('lookupColumn').value;
+                        const matchCol = document.getElementById('matchColumn').value;
+                        const codeCol = document.getElementById('codeColumn').value;
+                        const resultCol = document.getElementById('resultColumn').value;
+                        
+                        // Convert to indices if they're letters
+                        const lookupIndex = isNaN(lookupCol) ? this.columnLetterToIndex(lookupCol) : parseInt(lookupCol);
+                        const matchIndex = isNaN(matchCol) ? this.columnLetterToIndex(matchCol) : parseInt(matchCol);
+                        const codeIndex = isNaN(codeCol) ? this.columnLetterToIndex(codeCol) : parseInt(codeCol);
+                        const resultIndex = isNaN(resultCol) ? this.columnLetterToIndex(resultCol) : parseInt(resultCol);
+                        
+                        if (lookupIndex === undefined || matchIndex === undefined || 
+                            codeIndex === undefined || resultIndex === undefined) {
+                            alert('Invalid column selection!');
+                            this.showLoading(false);
+                            return;
+                        }
+                        
+                        this.matches = 0;
+                        
+                        // Create a map of match values to codes
+                        const valueMap = new Map();
+                        this.data.forEach(row => {
+                            const matchValue = row[matchIndex];
+                            const codeValue = row[codeIndex];
+                            if (matchValue !== undefined && codeValue !== undefined) {
+                                valueMap.set(this.normalizeValue(matchValue), codeValue);
+                            }
+                        });
+                        
+                        // Perform VLOOKUP
+                        this.data.forEach((row, rowIndex) => {
+                            const lookupValue = row[lookupIndex];
+                            if (lookupValue !== undefined) {
+                                const normalizedLookup = this.normalizeValue(lookupValue);
+                                const foundCode = valueMap.get(normalizedLookup);
+                                
+                                if (foundCode !== undefined) {
+                                    row[resultIndex] = foundCode;
+                                    this.matches++;
+                                    
+                                    // Update table display
+                                    const tableRow = this.tableBody.children[rowIndex];
+                                    if (tableRow) {
+                                        tableRow.children[resultIndex].textContent = foundCode;
+                                        tableRow.children[resultIndex].classList.add('matched');
+                                        tableRow.classList.add('matched');
+                                    }
+                                } else {
+                                    row[resultIndex] = ''; // Clear if no match
+                                    const tableRow = this.tableBody.children[rowIndex];
+                                    if (tableRow) {
+                                        tableRow.children[resultIndex].textContent = '';
+                                        tableRow.classList.add('unmatched');
+                                    }
+                                }
+                            }
+                        });
+                        
+                        this.matchCount.textContent = `${this.matches} matches`;
+                        this.downloadBtn.disabled = false;
+                        
+                        this.showLoading(false);
+                        
+                        alert(`VLOOKUP completed! Found ${this.matches} matches out of ${this.totalRows} rows.`);
+                    } catch (error) {
+                        this.showLoading(false);
+                        alert('Error during VLOOKUP: ' + error.message);
+                    }
+                }, 100);
+            }
+            
+            normalizeValue(value) {
+                if (value === null || value === undefined) return '';
+                return String(value).toLowerCase().trim().replace(/\s+/g, ' ');
+            }
+            
+            downloadResults() {
+                if (!this.workbook || !this.data.length) return;
+                
+                try {
+                    // Create new worksheet with updated data
+                    const updatedData = [this.headers, ...this.data];
+                    const updatedSheet = XLSX.utils.aoa_to_sheet(updatedData);
+                    
+                    // Create new workbook
+                    const newWorkbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(newWorkbook, updatedSheet, 'Processed Data');
+                    
+                    // Generate filename with timestamp
+                    const timestamp = new Date().toISOString()
+                        .replace(/[:.]/g, '-')
+                        .slice(0, 19)
+                        .replace('T', '_');
+                    const filename = `VLOOKUP_Results_${timestamp}.xlsx`;
+                    
+                    // Download file
+                    XLSX.writeFile(newWorkbook, filename);
+                    
+                    alert(`File downloaded as ${filename}`);
+                } catch (error) {
+                    alert('Error downloading file: ' + error.message);
+                }
+            }
+            
+            showLoading(show) {
+                if (show) {
+                    this.loading.classList.add('active');
+                } else {
+                    this.loading.classList.remove('active');
+                }
+            }
+            
+            resetApp() {
+                this.workbook = null;
+                this.worksheet = null;
+                this.data = [];
+                this.headers = [];
+                this.columnMap = {};
+                this.matches = 0;
+                this.totalRows = 0;
+                
+                this.fileInput.value = '';
+                this.dropArea.innerHTML = `
+                    <div class="upload-icon">📁</div>
+                    <h3>Drop Excel File Here</h3>
+                    <p>or click to browse</p>
+                    <button id="browseBtn" class="btn">Browse Files</button>
+                    <p class="file-info">Supports .xlsx, .xls, .csv formats</p>
+                `;
+                
+                this.tableHeader.innerHTML = '';
+                this.tableBody.innerHTML = '';
+                this.rowCount.textContent = '0 rows';
+                this.matchCount.textContent = '0 matches';
+                
+                this.processBtn.disabled = true;
+                this.downloadBtn.disabled = true;
+                
+                // Reset dropdowns to default
+                document.getElementById('lookupColumn').value = 'A';
+                document.getElementById('matchColumn').value = 'F';
+                document.getElementById('codeColumn').value = 'E';
+                document.getElementById('resultColumn').value = 'D';
+                
+                // Re-bind events for the new browse button
+                this.bindEvents();
+            }
+        }
+        
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ExcelVLOOKUPProcessor();
+        });
+    </script>
+</body>
+</html>
